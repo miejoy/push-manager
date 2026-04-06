@@ -37,7 +37,7 @@ extension NotificationAppDelegate {
     public func application(_ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable : Any]) async -> UIBackgroundFetchResult {
         do {
             let result = try await PushManager.shared.didReceiveRemoteNotification(with: userInfo)
-            return result ? .newData : .noData
+            return .newData// result ? .newData : .noData
         } catch {
             LogError("推送信息处理失败： \(error.localizedDescription)")
         }

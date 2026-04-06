@@ -12,7 +12,6 @@ let package = Package(
        .watchOS(.v10)
     ],
     products: [
-        // Products define the executables and libraries a package produces, making them visible to other packages.
         .library(
             name: "PushManager",
             targets: ["PushManager"]
@@ -24,10 +23,9 @@ let package = Package(
         .package(url: "https://github.com/miejoy/alert-flow.git", branch: "main"),
         .package(url: "https://github.com/miejoy/present-flow.git", branch: "main"),
         .package(url: "https://github.com/miejoy/auto-config.git", branch: "main"),
+        .package(url: "https://github.com/miejoy/view-flow.git", branch: "main"),
     ],
     targets: [
-        // Targets are the basic building blocks of a package, defining a module or a test suite.
-        // Targets can depend on other targets in this package and products from dependencies.
         .target(
             name: "PushManager",
             dependencies: [
@@ -36,6 +34,7 @@ let package = Package(
                 .product(name: "AlertFlow", package: "alert-flow"),
                 .product(name: "PresentFlow", package: "present-flow"),
                 .product(name: "AutoConfig", package: "auto-config"),
+                .product(name: "ViewFlow", package: "view-flow"),
             ]
         ),
         .testTarget(

@@ -12,6 +12,7 @@ import Combine
 import Logger
 import DataFlow
 import AutoConfig
+import ViewFlow
 #if os(iOS)
 import UIKit
 #elseif os(macOS)
@@ -47,7 +48,10 @@ public final class PushManager : NSObject, UNUserNotificationCenterDelegate, Sen
         case sound
         /// 弹出推送横幅并发出声音
         case bannerWithSound
-        /// 更多内容推送，等待所有推送内容获取到之后回调
+        /// 更多内容推送，等待后台数据处理完成后再决定是否展示。
+        /// 适用于同时携带 alert 和 content-available: 1 的推送——前台时会触发 willPresent，
+        /// 同时后台会触发 didReceiveRemoteNotification 拉取数据。
+        /// 通过 pushRecordId 将两者关联，等待 contentDeliverHandler 处理完毕后再回调展示选项。
         case waitMoreContentArrived(UNNotificationPresentationOptions)
         /// 注入一个弹框，点确定之后触发点击事件
         case injectAlert(UNNotificationPresentationOptions)
@@ -65,6 +69,27 @@ public final class PushManager : NSObject, UNUserNotificationCenterDelegate, Sen
         var inAppHandler : HandleInAppNotification?
         /// 更多内容推送处理
         var contentDeliverHandlers : TriggerAsyncGroupResultAction<String, Bool>?
+
+#if os(iOS)
+        /// 检查 ContentDeliverHandler 所需的环境配置，只执行一次
+        @MainActor
+        static let checkContentDeliverEnvironment: Void = {
+            let selector = #selector(UIApplicationDelegate.application(_:didReceiveRemoteNotification:fetchCompletionHandler:))
+            if UIApplication.shared.delegate?.responds(to: selector) ?? false {
+                // 检查一下是否开启了远程推送后台模式
+                var containRemoteNotification = false
+                if let arr = Bundle.main.infoDictionary?["UIBackgroundModes"] as? [String] {
+                    containRemoteNotification = arr.contains("remote-notification")
+                }
+                if !containRemoteNotification {
+                    LogFault("ContentDeliverHandler need add remote-notification in UIBackgroundModes")
+                }
+            } else {
+                // 未实现对应后台接受推送方法，将直接报致命错误
+                fatalError("ContentDeliverHandler need AppDelegate to implement application(_,didReceiveRemoteNotification,fetchCompletionHandler)")
+            }
+        }()
+#endif
         
         init(category: String) {
             self.category = category
@@ -76,18 +101,7 @@ public final class PushManager : NSObject, UNUserNotificationCenterDelegate, Sen
         @MainActor
         mutating func addContentDeliverHandler<T:TriggerableAsyncResultAction, Q:Decodable>(_ handler: T) where T.TriggerData == Q, T.ResultData == Bool {
 #if os(iOS)
-            let selector = #selector(UIApplicationDelegate.application(_:didReceiveRemoteNotification:fetchCompletionHandler:))
-            if UIApplication.shared.delegate?.responds(to: selector) ?? false {
-                // 检查一下是否开启了远程推送后台模式
-                if let arr = Bundle.main.infoDictionary?["UIBackgroundModes"] as? [String] {
-                    if !arr.contains("remote-notification") {
-                        LogError("ContentDeliverHandler need add remote-notification in UIBackgroundModes")
-                    }
-                }
-            } else {
-                // 未实现对应后台接受推送方法，将直接报致命错误
-                fatalError("ContentDeliverHandler need AppDelegate to implement application(_,didReceiveRemoteNotification,fetchCompletionHandler)")
-            }
+            _ = Self.checkContentDeliverEnvironment
 #endif
             if contentDeliverHandlers == nil {
                 contentDeliverHandlers = .init()
@@ -431,7 +445,8 @@ public final class PushManager : NSObject, UNUserNotificationCenterDelegate, Sen
             if let handler = dicNotificationHandlers[category] {
                 Task {
                     // 另起一个任务插入弹框
-                    let injectAlert = ShowAlertAction(on: s_pushDefaultSceneId, alertKey: s_pushInjectAlertKey, handler.clickActions.eraseToAny())                    do {
+                    let injectAlert = ShowAlertAction(on: s_pushDefaultSceneId, alertKey: s_pushInjectAlertKey, handler.clickActions.eraseToAny())
+                    do {
                         try await injectAlert.trigger(with: notification)
                     } catch {
                         LogError("Trigger alert failed with error: \(error)")
@@ -472,15 +487,14 @@ public final class PushManager : NSObject, UNUserNotificationCenterDelegate, Sen
     
     // MARK: - Fetch PushDetail
     
-    /// 收到更多内容的推送
+    /// 收到静默推送内容
     /// 需要从 application(_, didReceiveRemoteNotification:, fetchCompletionHandler:) 中调用
     /// 需要在 UIBackgroundModes 中添加 remote-notification
     /// 推送必须是 aps.content-available 设置为 1。 这种一般是后台静默推送过来，然后客户端更新缓存或者再去拉数据
     @MainActor @discardableResult
     public func didReceiveRemoteNotification(with userInfo: [AnyHashable:Any]) async throws -> Bool {
         // 读取 category
-        guard let aps = userInfo["aps"] as? [String:Any],
-            let category = aps["category"] as? String,
+        guard let category = userInfo["category"] as? String,
             let pushRecordId = userInfo["pushRecordId"] as? Int,
             let pushDetail = userInfo["pushDetail"] as? String else {
                 // 无效的 更多内容推送
