@@ -1,0 +1,78 @@
+{
+  "originHash" : "773b971277e8c582a9762b3cd7bfe9dc392ba9f6edcb404aea408eb001a8afe7",
+  "pins" : [
+    {
+      "identity" : "alert-flow",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/miejoy/alert-flow.git",
+      "state" : {
+        "branch" : "main",
+        "revision" : "a3a1e4be74873f6d6980c0912add0bd42be95401"
+      }
+    },
+    {
+      "identity" : "auto-config",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/miejoy/auto-config.git",
+      "state" : {
+        "branch" : "main",
+        "revision" : "e410582ddbf079e0143178b68e1f5ee7fbd02d4d"
+      }
+    },
+    {
+      "identity" : "data-flow",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/miejoy/data-flow.git",
+      "state" : {
+        "branch" : "main",
+        "revision" : "ea9f7d31299bbe0c736ce78ad80b2aad43ea0072"
+      }
+    },
+    {
+      "identity" : "logger",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/miejoy/logger.git",
+      "state" : {
+        "branch" : "main",
+        "revision" : "a9e78cb5a4f0d302e0901287337291ed9ccefaa2"
+      }
+    },
+    {
+      "identity" : "module-monitor",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/miejoy/module-monitor.git",
+      "state" : {
+        "branch" : "main",
+        "revision" : "0603c5d1e9fe4918dfd5c96649d81d12a30525f9"
+      }
+    },
+    {
+      "identity" : "present-flow",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/miejoy/present-flow.git",
+      "state" : {
+        "branch" : "main",
+        "revision" : "4fb9c3f8cfac6d57b30ac688df0fbc2de16e5c39"
+      }
+    },
+    {
+      "identity" : "triggerable-action",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/miejoy/triggerable-action.git",
+      "state" : {
+        "branch" : "main",
+        "revision" : "383a183f7c724d27a3b95a33b2f2c304b8e016d9"
+      }
+    },
+    {
+      "identity" : "view-flow",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/miejoy/view-flow.git",
+      "state" : {
+        "branch" : "main",
+        "revision" : "e1f09a641bcd12b2dad5de590296cecc6633a1a2"
+      }
+    }
+  ],
+  "version" : 3
+}
