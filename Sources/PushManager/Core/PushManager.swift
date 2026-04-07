@@ -110,7 +110,6 @@ public final class PushManager : NSObject, UNUserNotificationCenterDelegate, Sen
         }
     }
     
-    @MainActor
     public static let shared = PushManager()
     
     final class Storage: @unchecked Sendable {
