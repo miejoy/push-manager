@@ -27,6 +27,7 @@ extension NotificationAppDelegate {
     public func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
         LogInfo("推送注册成功: deviceToken=\(deviceToken.map { String(format: "%02x", $0) }.joined())")
         PushManager.shared.registerNotificationsCallback(.success(deviceToken))
+        PushManager.shared.deviceTokenUpdate?(deviceToken)
     }
     
     public func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
@@ -51,6 +52,7 @@ extension NotificationAppDelegate {
     public func application(_ application: NSApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
         LogInfo("推送注册成功: deviceToken=\(deviceToken.map { String(format: "%02x", $0) }.joined())")
         PushManager.shared.registerNotificationsCallback(.success(deviceToken))
+        PushManager.shared.deviceTokenUpdate?(deviceToken)
     }
 
     @MainActor

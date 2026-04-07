@@ -113,8 +113,10 @@ public final class PushManager : NSObject, UNUserNotificationCenterDelegate, Sen
     public static let shared = PushManager()
     
     final class Storage: @unchecked Sendable {
-        /// 注册远程通知回调
+        /// 注册远程通知回调（内部使用）
         var registerNotificationsCallback: (_ result: Result<Data, Error>) -> Void = { _ in }
+        /// deviceToken 更新回调
+        var deviceTokenUpdate: ((_ deviceToken: Data) -> Void)? = nil
         
         /// 保存所有通知处理类
         var dicNotificationHandlers = [String:NotificationHandler]()
@@ -128,11 +130,16 @@ public final class PushManager : NSObject, UNUserNotificationCenterDelegate, Sen
     
     let storage: Storage = .init()
     
-    /// 注册远程通知回调
-    @MainActor
-    public var registerNotificationsCallback: (_ result: Result<Data, Error>) -> Void {
+    /// 注册远程通知回调（内部使用）
+    var registerNotificationsCallback: (_ result: Result<Data, Error>) -> Void {
         get { DispatchQueue.syncOnPushQueue { storage.registerNotificationsCallback } }
         set { DispatchQueue.syncOnPushQueue { storage.registerNotificationsCallback = newValue } }
+    }
+
+    /// deviceToken 更新时回调，可在此处理 token 上报等业务逻辑
+    public var deviceTokenUpdate: ((_ deviceToken: Data) -> Void)? {
+        get { DispatchQueue.syncOnPushQueue { storage.deviceTokenUpdate } }
+        set { DispatchQueue.syncOnPushQueue { storage.deviceTokenUpdate = newValue } }
     }
     
     /// 保存所有通知处理类
@@ -177,10 +184,13 @@ public final class PushManager : NSObject, UNUserNotificationCenterDelegate, Sen
     }
     
     @MainActor
+    @discardableResult
     public func registerForRemoteNotifications() async throws -> Data {
 #if os(iOS)
+        _ = Self.checkNotificationAppDelegate
         UIApplication.shared.registerForRemoteNotifications()
 #elseif os(macOS)
+        _ = Self.checkNotificationAppDelegate
         NSApplication.shared.registerForRemoteNotifications()
 #endif
         return try await withCheckedThrowingContinuation { continuation in
@@ -189,6 +199,26 @@ public final class PushManager : NSObject, UNUserNotificationCenterDelegate, Sen
             }
         }
     }
+
+#if os(iOS)
+    /// 检查 AppDelegate 是否继承 NotificationAppDelegate，只执行一次
+    @MainActor
+    static let checkNotificationAppDelegate: Void = {
+        guard UIApplication.shared.delegate is NotificationAppDelegate else {
+            LogFault("PushManager: AppDelegate 未继承 NotificationAppDelegate，deviceToken 回调将无法触发")
+            return
+        }
+    }()
+#elseif os(macOS)
+    /// 检查 AppDelegate 是否继承 NotificationAppDelegate，只执行一次
+    @MainActor
+    static let checkNotificationAppDelegate: Void = {
+        guard NSApplication.shared.delegate is NotificationAppDelegate else {
+            LogFault("PushManager: AppDelegate 未继承 NotificationAppDelegate，deviceToken 回调将无法触发")
+            return
+        }
+    }()
+#endif
     
     // MARK: - Register
     
