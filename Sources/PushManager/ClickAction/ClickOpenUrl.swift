@@ -40,7 +40,7 @@ public struct OpenUrlAction : TriggerableAsyncAction {
             if let result = data.openInApp, result {
                 await Store<PresentState>.shared(on: sceneId ?? .main).present(SafariView.self, theUrl)
             } else {
-                await UIApplication.shared.open(theUrl, options: [:], completionHandler: nil)
+                _ = await UIApplication.shared.open(theUrl, options: [:])
             }
 #else
             NSWorkspace.shared.open(theUrl)
@@ -61,7 +61,7 @@ public struct SafariView: PresentableView {
     
     public var content: some View {
         SafariViewRepresentable(url: url, enterReader: entersReaderIfAvailable)
-            .navigationBarHidden(true)
+            .toolbar(.hidden, for: .navigationBar)
             .ignoresSafeArea()
     }
 }
