@@ -40,7 +40,9 @@ public struct OpenUrlAction : TriggerableAsyncAction {
             if let result = data.openInApp, result {
                 await Store<PresentState>.shared(on: sceneId ?? .main).present(SafariView.self, theUrl)
             } else {
-                _ = await UIApplication.shared.open(theUrl, options: [:])
+                Task { @MainActor in
+                    UIApplication.shared.open(theUrl, options: [:])
+                }
             }
 #else
             NSWorkspace.shared.open(theUrl)

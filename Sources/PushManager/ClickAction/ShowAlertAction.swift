@@ -65,7 +65,7 @@ public struct ShowAlertAction: TriggerableAsyncAction {
             buttons.append(.init(title: actionTitle, result: .confirm))
         } else {
             if let confirmCategory = dic["checkCategory"] as? String,
-               let handler = await PushManager.shared.dicNotificationHandlers[confirmCategory] {
+               let handler = PushManager.shared.dicNotificationHandlers[confirmCategory] {
                  // checkCategory
                 useConfirmTrigger = TriggerAsyncBlockAction<UNNotification>.init { (aNotif) async throws in
                     try await handler.clickActions.trigger(with: aNotif)
